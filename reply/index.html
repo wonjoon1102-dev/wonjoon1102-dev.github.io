@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1b1a18">
+<meta name="apple-mobile-web-app-title" content="온음 답장">
+<title>온음 답장 도우미</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 원장 혼자 쓰는 업무 도구, 차분하고 빠르게
+   IDEA: 레슨실 책상 위 메모장 → 바로 보낼 수 있는 메시지 한 통
+   PICTURE: 오른쪽의 큰 말풍선 미리보기(직접 수정 가능)
+   COLOUR and TYPE: 흰 바탕, 먹색, 홈페이지의 나무 갈색 하나 / Noto Sans KR
+   LAYOUT: 붙여넣기 줄 → 유형 칩 → 입력 | 미리보기, 600px 이하 세로 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141210);--ink:light-dark(#1b1a18,#efebe5);--mute:light-dark(#6f6a63,#a49d93);--line:light-dark(#e4e0da,#33302b);--soft:light-dark(#f5f2ee,#1e1b18);--brown:light-dark(#7a4e2d,#c8936a);--on:light-dark(#fff,#141210);--bub:light-dark(#fee500,#3a3420);--bubink:light-dark(#191600,#f4ecc6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:14px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02em}
+.logo{font-weight:900;font-size:15px;line-height:1.1;text-align:right}.logo small{display:block;font-weight:500;font-size:11px;color:var(--mute)}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.paste{margin:22px 0 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea:focus,input:focus,select:focus,button:focus-visible{outline:2px solid var(--brown);outline-offset:1px}
+.paste textarea{min-height:52px;resize:vertical}
+button{font:inherit;font-size:15px;min-height:44px;border-radius:10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 16px;cursor:pointer;font-weight:500}
+button.fill{background:var(--ink);color:var(--on)}
+.hint{font-size:13px;color:var(--mute);min-height:20px}
+.hint b{color:var(--brown)}
+.groups{margin-top:14px;display:grid;gap:12px}
+.grp h3{font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;border-radius:999px;border:1px solid var(--line);font-size:14px;padding:0 13px}
+.chip[aria-pressed=true]{background:var(--brown);border-color:var(--brown);color:#fff}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,3vw,40px);margin-top:26px;align-items:start}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.form .wide{grid-column:1/-1}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:42px;font-size:14px;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--on)}
+.cond{display:none}.cond.show{display:grid}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:500;min-height:32px}
+details .form{margin-top:10px}
+.prev{position:sticky;top:16px;background:var(--soft);border-radius:18px;padding:clamp(16px,2.4vw,26px)}
+.prev-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.prev-top b{font-size:17px}
+.count{font-size:13px;color:var(--mute);white-space:nowrap}
+.bubble{background:var(--bub);color:var(--bubink);border-radius:18px 4px 18px 18px;padding:4px;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.bubble textarea{background:transparent;color:inherit;border:0;min-height:360px;resize:vertical;line-height:1.65;padding:14px 16px}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.acts button{flex:1 1 120px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--on);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.prev{position:static}}
+.send{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.send button{border:0;font-weight:700}
+.send .kk{background:#fee500;color:#191600}
+.send .sm{background:var(--brown);color:#fff}
+.tel{margin-top:12px;display:grid;gap:4px;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.paste{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr)}.bubble textarea{min-height:300px}
+ body{padding-bottom:84px}
+ .send{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;padding:10px max(12px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+ .send button{min-height:50px;font-size:16px}
+ .toast{bottom:96px}}
+</style>
+</head>
+<body>
+<div class="band">
+  <header>
+    <div>
+      <h1>온음 답장 도우미</h1>
+      <p class="sub">문의 유형을 고르면 홈페이지 정보 그대로 답장이 써집니다. 미리보기에서 바로 고쳐서 복사하세요.</p>
+    </div>
+    <div class="logo">onum<small>MUSIC ACADEMY</small></div>
+  </header>
+
+  <div class="paste">
+    <textarea id="inq" placeholder="받은 문의를 붙여넣으면 유형을 자동으로 골라드려요. 예) 안녕하세요 초등학생 아이 기타 배우려는데 한달에 얼마인가요?"></textarea>
+    <button class="fill" id="detect">유형 찾기</button>
+  </div>
+  <div class="hint" id="hint"></div>
+
+  <div class="groups" id="groups"></div>
+
+  <div class="main">
+    <section>
+      <div class="form">
+        <label>받는 분 이름<input id="name" placeholder="예) 김민지"></label>
+        <label>호칭<select id="hon"><option value="님">○○님</option><option value="어머님">○○ 어머님</option><option value="아버님">○○ 아버님</option><option value="학부모님">○○ 학부모님</option><option value="">이름 없이</option></select></label>
+        <label>과목<select id="subj"><option>통기타</option><option>일렉기타</option><option>클래식기타</option><option>보컬</option><option>우쿨렐레</option><option value="">미정</option></select></label>
+        <label>대상<select id="who"><option value="adult">성인</option><option value="kid">초등학생</option><option value="teen">중고등학생</option><option value="senior">어르신</option></select></label>
+        <label class="wide">보내는 곳<div class="seg" id="ch"><button data-v="kakao" aria-pressed="true">카톡</button><button data-v="sms">문자</button><button data-v="dm">인스타 DM</button><button data-v="review">플레이스 답글</button></div></label>
+        <label class="wide">말투<div class="seg" id="tone"><button data-v="warm" aria-pressed="true">다정하게</button><button data-v="formal">정중하게</button></div></label>
+        <label class="cond" id="c-date">날짜<input id="date" placeholder="예) 12월 10일(수)"></label>
+        <label class="cond" id="c-time">시간<input id="time" placeholder="예) 오후 7시"></label>
+        <label class="cond" id="c-plan">수강권<select id="plan"><option value="4">4회 150,000원</option><option value="8">8회 300,000원</option><option value="12">12회 450,000원</option><option value="g12">2인 그룹 12회 1인 300,000원</option></select></label>
+        <label class="cond" id="c-left">남은 회차 / 경과 회차<input id="left" placeholder="예) 12회 중 3회 수강"></label>
+        <label class="wide">덧붙일 말 (선택)<textarea id="extra" rows="2" placeholder="예) 기타는 처음엔 교습소 기타로 하셔도 돼요."></textarea></label>
+      </div>
+      <details id="set">
+        <summary>교습소 정보 설정 (이 브라우저에 저장)</summary>
+        <div class="form">
+          <label class="wide">입금 계좌<input id="acct" placeholder="예) ○○은행 000-0000-0000 (예금주 김원준)"></label>
+          <label class="wide">주차 안내<input id="park" placeholder="비워두면 '방문 전 연락 주시면 안내' 문장으로 나가요"></label>
+          <label class="wide">마무리 서명<input id="sign" value="온음실용음악교습소 원장 김원준 드림"></label>
+        </div>
+      </details>
+    </section>
+
+    <section class="prev">
+      <div class="prev-top"><b id="ptitle">첫 문의 응대</b><span class="count" id="count"></span></div>
+      <div class="bubble"><textarea id="out" aria-label="생성된 답장"></textarea></div>
+      <label class="tel">문자 받을 번호 (문자 보낼 때만)<input id="to" type="tel" inputmode="tel" placeholder="010-0000-0000"></label>
+      <div class="send">
+        <button class="kk" id="kakao">카톡으로 보내기</button>
+        <button class="sm" id="sms">문자 보내기</button>
+      </div>
+      <div class="acts">
+        <button class="fill" id="copy">복사하기</button>
+        <button id="again">다른 표현</button>
+        <button id="reset">다시 생성</button>
+      </div>
+      <p class="note">미리보기는 직접 고칠 수 있어요. 입력값을 바꾸면 새로 생성되니, 다 고른 뒤 마지막에 손보세요.</p>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SITE='경기도 과천시 별양로 58-1, 3층 14호';
+const TEL='010-5704-1455';
+const PRICE='· 4회(주 1회, 1개월) 150,000원\n· 8회(주 2회) 300,000원\n· 12회(3개월) 450,000원\n· 2인 그룹(가족·친구) 12회 1인 300,000원';
+const SUBJ={'통기타':'코드와 스트로크부터 노래하며 치는 반주, 핑거스타일까지 배우는','일렉기타':'좋아하는 밴드 곡으로 리프와 솔로, 톤 만들기까지 익히는','클래식기타':'악보 읽기와 정확한 터치로 기본기를 다지는','보컬':'호흡·발성·음정부터 곡 해석까지 다루는','우쿨렐레':'가볍게 시작해 좋아하는 노래를 반주해 보는','':''};
+const WHO={adult:'성인 수강생분들',kid:'초등학생 친구들',teen:'중고등학생 친구들',senior:'어르신 수강생분들'};
+
+const TYPES=[
+ {g:'새 문의',k:'first',t:'첫 문의 응대',kw:['배우고','배워','레슨','수업 받','문의','등록하고','시작하고']},
+ {g:'새 문의',k:'price',t:'수강료 문의',kw:['얼마','가격','비용','수강료','레슨비','금액','원이']},
+ {g:'새 문의',k:'time',t:'수업 시간',kw:['시간','요일','주말','저녁','평일','몇시','언제']},
+ {g:'새 문의',k:'loc',t:'위치·주차',kw:['위치','어디','주차','오시는','찾아','주소']},
+ {g:'새 문의',k:'beginner',t:'왕초보·나이',kw:['처음','초보','못 쳐','몸치','음치','나이','살인데','늦','어린']},
+ {g:'새 문의',k:'exam',t:'입시반',kw:['입시','대학','실기','예고','전공']},
+ {g:'새 문의',k:'group',t:'단체·출강',kw:['단체','출강','센터','동호회','원데이','강좌','주민','합창','기관']},
+ {g:'상담·등록',k:'book',t:'상담 예약 확정',kw:['상담','방문','예약']},
+ {g:'상담·등록',k:'thanks',t:'상담 후 감사',kw:[]},
+ {g:'상담·등록',k:'pay',t:'등록·결제 안내',kw:['입금','계좌','결제','등록할게','등록하겠']},
+ {g:'수강 중',k:'remind',t:'수업 리마인드',kw:[]},
+ {g:'수강 중',k:'change',t:'일정 변경·보강',kw:['변경','바꿀','옮길','보강','못 갈','못갈','미루']},
+ {g:'수강 중',k:'cancel',t:'당일 취소',kw:['오늘','당일','갑자기','아파서','아파']},
+ {g:'수강 중',k:'renew',t:'재등록 안내',kw:['재등록','연장']},
+ {g:'수강 중',k:'pause',t:'휴강(보류)',kw:['휴강','쉬고','쉬어','보류','잠시','중단']},
+ {g:'수강 중',k:'refund',t:'환불 문의',kw:['환불','그만','취소하고']},
+ {g:'공지',k:'off',t:'원장 휴강 공지',kw:[]},
+];
+const COND={book:['date','time'],remind:['date','time'],off:['date'],change:['date','time'],pay:['plan'],renew:['plan'],refund:['plan','left'],pause:['left']};
+
+const st={k:'first',ch:'kakao',tone:'warm',v:0};
+const pick=a=>a[st.v%a.length];
+
+/* 저장된 설정 */
+const SAVE=['acct','park','sign'];
+try{SAVE.forEach(id=>{const v=localStorage.getItem('onum-'+id);if(v!==null)$(id).value=v})}catch(e){}
+
+$('groups').innerHTML=[...new Set(TYPES.map(t=>t.g))].map(g=>`<div class="grp"><h3>${g}</h3><div class="chips">${TYPES.filter(t=>t.g===g).map(t=>`<button class="chip" data-k="${t.k}" aria-pressed="${t.k===st.k}">${t.t}</button>`).join('')}</div></div>`).join('');
+
+function callName(){
+  const n=$('name').value.trim(),h=$('hon').value;
+  if(st.ch==='review'||!h)return '';
+  if(!n)return h==='님'?'':h;
+  return h==='님'?n+'님':n+' '+h;
+}
+function head(){
+  const n=callName(),w=st.tone==='warm';
+  const pre=st.ch==='sms'?'[온음실용음악교습소]\n':'';
+  if(st.ch==='review')return pick(['안녕하세요, 온음실용음악교습소입니다.','안녕하세요, 온음실용음악교습소 원장 김원준입니다.'])+'\n';
+  const hi=n?`안녕하세요 ${n}, `:'안녕하세요, ';
+  return pre+hi+(w?pick(['온음실용음악교습소 원장 김원준이에요 :)','온음 원장 김원준입니다 :)','과천 온음실용음악교습소예요 :)']):pick(['온음실용음악교습소 원장 김원준입니다.','온음실용음악교습소입니다.']))+'\n\n';
+}
+function tail(){
+  const w=st.tone==='warm',sign=$('sign').value.trim();
+  if(st.ch==='review')return `\n\n궁금하신 점은 ${TEL}로 편하게 연락 주세요. 감사합니다.`;
+  const end=w?pick(['편하게 연락 주세요 :)','궁금한 점 있으시면 언제든 말씀 주세요 :)','감사합니다 :)']):pick(['궁금하신 점은 언제든 문의 주십시오. 감사합니다.','감사합니다.']);
+  return '\n\n'+end+(sign&&st.ch!=='dm'?'\n'+sign:'');
+}
+function park(){const p=$('park').value.trim();return p?`주차: ${p}`:'주차는 방문 전에 연락 주시면 자세히 안내드릴게요.'}
+function dt(){const d=$('date').value.trim()||'○월 ○일',t=$('time').value.trim();return t?`${d} ${t}`:d}
+function planTxt(){return {'4':'4회 150,000원','8':'8회 300,000원','12':'12회 450,000원','g12':'2인 그룹 12회 1인 300,000원'}[$('plan').value]}
+
+function body(){
+  const s=$('subj').value,who=$('who').value,w=st.tone==='warm';
+  const subj=s?`${s} 레슨`:'레슨';
+  const kidNote=(who==='kid'||who==='teen')?'\n미성년자는 보호자 동의 후 등록하고 있어요.':'';
+  const consult='\n\n편하신 날짜와 시간 알려주시면 상담 일정 잡아드릴게요. 평일 낮·저녁, 주말 모두 상담 가능합니다.';
+  switch(st.k){
+  case 'first':return `${subj} 문의 주셔서 감사합니다.\n\n온음은 원장이 모든 수업을 직접 진행하는 100% 1:1 교습소예요. ${s?SUBJ[s]+' 수업으로, ':''}교재 순서보다 좋아하시는 노래 한 곡에서 출발해 회차마다 조금씩 쌓아가는 방식으로 진행합니다.\n\n· 회차당 50분~1시간, 1:1 수업\n· 상담 후 매주 고정 시간으로 예약제 운영\n· 방음 레슨실 (${SITE})${kidNote}${consult}`;
+  case 'price':return `${subj} 수강료 안내드릴게요. 모든 수업은 회차당 50분~1시간, 1:1로 진행됩니다.\n\n${PRICE}\n\n처음 시작하시는 분들은 주 1회 4회권으로 많이 시작하시고, 12회권은 보강 3회와 부분 환불이 가능해요. 최종 수강료는 상담 때 목표와 횟수를 함께 정하면서 안내드립니다.${consult}`;
+  case 'time':return `수업 시간은 상담 후에 매주 고정 시간으로 정해서 진행하고 있어요. 평일 낮·저녁, 주말 모두 가능합니다.\n\n원하시는 요일과 시간대를 두세 개 알려주시면 비어 있는 시간 확인해서 바로 답드릴게요.${$('time').value.trim()?`\n(말씀하신 ${$('time').value.trim()} 시간대도 확인해 볼게요.)`:''}`;
+  case 'loc':return `온음실용음악교습소 위치는\n${SITE} (별양동 15)입니다.\n\n네이버 지도나 카카오맵에서 '과천시 별양로 58-1'로 검색하시면 바로 나와요.\n${park()}`;
+  case 'beginner':return `${w?'걱정 안 하셔도 돼요!':'걱정하지 않으셔도 됩니다.'} 온음 수강생 대부분이 ${s?s+'를':'악기를'} 처음 시작한 분들이에요. 지금 초등학생부터 60대 이상까지 함께 배우고 계십니다.\n\n${WHO[who]}도 많이 배우고 계시고, 1:1 수업이라 진도를 온전히 본인 속도에 맞춰드려요. 좋아하시는 곡으로 시작하니 처음에도 재미있게 따라오실 수 있어요.${kidNote}${consult}`;
+  case 'exam':return `실용음악 입시 문의 주셔서 감사합니다.\n\n입시반은 곡 선정부터 실기 준비까지 1:1로 진행하고, 보통 주 2회(8회 300,000원) 이상으로 집중해서 준비합니다. 원장은 백석대학교 실용음악 보컬전공 출신 싱어송라이터예요.\n\n현재 실력과 목표 학교·시기를 상담 때 함께 확인하고 계획을 세워드릴게요.${consult}`;
+  case 'group':return `단체 강좌 문의 주셔서 감사합니다.\n\n온음은 행정복지센터·아파트 커뮤니티센터·합창·동호회 대상 통기타 단체 레슨을 진행하고 있습니다.\n\n· 정규 단체 강좌: 주민센터·커뮤니티센터 통기타 강좌 출강\n· 원데이 클래스: 2시간 완결형, 10~15명, 기타를 처음 잡는 성인·어르신도 한 곡 반주까지 경험\n\n희망 인원, 일정, 장소, 수강 대상을 알려주시면 맞춰서 구성안과 비용을 보내드리겠습니다.`;
+  case 'book':return `상담 일정 확정되어 안내드립니다.\n\n· 일시: ${dt()}\n· 장소: ${SITE}\n${park()}\n\n${s?s+' 상담이고, ':''}좋아하시는 곡이나 배우고 싶은 방향을 미리 생각해 오시면 상담이 훨씬 수월해요. 혹시 일정이 바뀌면 미리 연락 부탁드립니다.`;
+  case 'thanks':return `오늘 상담 와주셔서 감사합니다${w?' :)':'.'}\n\n말씀 나눈 목표에 맞춰 좋아하시는 곡으로 수업 준비해 두겠습니다. 수업 시간과 수강권 정하시면 연락 주세요. 등록하시면 매주 고정 시간으로 예약해 드릴게요.`;
+  case 'pay':{const a=$('acct').value.trim();return `${s?s+' ':''}등록해 주셔서 감사합니다${w?'!':'.'}\n\n· 수강권: ${planTxt()}\n· 입금 계좌: ${a||'(설정에서 계좌를 입력해 주세요)'}\n\n모든 레슨은 수강료 납부 후 진행되고, 재등록은 마지막 회차에 미리 납부해 주시면 돼요. 일정 변경은 최소 하루 전까지 알려주시고, 당일 취소 시에는 회차가 차감되는 점 참고 부탁드립니다.`;}
+  case 'remind':return `${dt()} ${subj} 있는 날이라 미리 안내드려요${w?' :)':'.'}\n\n혹시 일정이 어려우시면 미리 말씀 주세요. ${w?'그럼 그때 뵐게요!':'그날 뵙겠습니다.'}`;
+  case 'change':{const has=$('date').value.trim()||$('time').value.trim();return `미리 말씀해 주셔서 감사합니다${w?' :)':'.'}\n\n${has?`${dt()}로 변경해 두었습니다.`:'가능한 시간 확인해서 다시 연락드릴게요. 편하신 요일·시간 두세 개 알려주시면 더 빨리 잡아드릴 수 있어요.'}\n\n참고로 보강은 4회권 기준 1회, 12회권 기준 3회까지 가능하고, 일정 변경은 최소 하루 전까지 알려주시면 돼요.`;}
+  case 'cancel':return `${w?'연락 주셔서 감사해요.':'연락 주셔서 감사합니다.'} 무엇보다 몸 잘 챙기세요.\n\n다만 수강 안내드린 대로 당일 취소는 회차가 차감되는 점 양해 부탁드려요. 다른 수강생분들도 같은 기준으로 진행하고 있어서요. 다음 수업은 원래 시간에 뵙겠습니다.`;
+  case 'renew':return `어느새 이번이 마지막 회차예요${w?'!':'.'} 그동안 꾸준히 와주셔서 감사합니다.\n\n계속 이어가실 경우 재등록은 마지막 회차에 미리 납부해 주시면 같은 시간으로 이어서 예약해 드려요.\n\n· 추천 수강권: ${planTxt()}\n${$('acct').value.trim()?'· 입금 계좌: '+$('acct').value.trim()+'\n':''}\n다음 달에 해보고 싶은 곡 있으면 미리 알려주세요. 준비해 두겠습니다.`;
+  case 'pause':return `말씀 잘 들었습니다. 사정이 있으시면 수강을 잠시 보류하실 수 있어요.\n\n· 불가피한 사유가 있을 경우 최대 3개월까지 보류 가능\n· 3개월이 지나면 남은 수강권은 자동 소멸${$('left').value.trim()?'\n· 현재: '+$('left').value.trim():''}\n\n다시 시작하실 때 연락 주시면 시간 맞춰 바로 이어서 진행할게요.`;
+  case 'refund':{const p=$('plan').value,l=$('left').value.trim();let r;
+    if(p==='4')r='4회권은 규정상 환불이 어려운 점 양해 부탁드립니다.';
+    else if(p==='12'||p==='g12')r='12회권 환불 기준은 아래와 같습니다.\n· 1/3 경과 전: 2/3 환불\n· 1/2 경과 전: 1/2 환불\n· 1/2 경과 후: 환불 불가';
+    else r='8회권 환불은 수강 회차 확인 후 정확히 계산해서 안내드리겠습니다.';
+    return `그동안 함께해 주셔서 감사합니다. 환불 관련해서 안내드릴게요.\n\n${r}${l?'\n\n현재 '+l+' 기준으로 계산해서 다시 말씀드리겠습니다.':''}\n\n환불은 납부하신 수단으로만 가능하고, 이벤트·할인가로 납부하신 경우 정상가 기준으로 계산하는 점 참고 부탁드립니다.`;}
+  case 'off':return `${dt()}은 원장 일정으로 휴강합니다. 갑작스럽게 안내드려 죄송합니다.\n\n해당 수업은 차감 없이 보강으로 잡아드릴게요. 편하신 요일·시간 알려주시면 바로 맞춰드리겠습니다.`;
+  }
+}
+function gen(){
+  let txt=head()+body();
+  const ex=$('extra').value.trim();if(ex)txt+='\n\n'+ex;
+  txt+=tail();
+  $('out').value=txt;count();
+}
+function count(){
+  const t=$('out').value,b=[...t].reduce((n,c)=>n+(c.charCodeAt(0)>127?2:1),0);
+  $('count').textContent=st.ch==='sms'?`${b}byte · ${b>90?'장문(LMS)':'단문(SMS)'}`:`${t.length}자`;
+}
+function setType(k){
+  st.k=k;st.v=0;
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===k));
+  $('ptitle').textContent=TYPES.find(t=>t.k===k).t;
+  ['date','time','plan','left'].forEach(f=>$('c-'+f).classList.toggle('show',(COND[k]||[]).includes(f)));
+  gen();
+}
+function seg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();st[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));gen()})}
+seg('ch','ch');seg('tone','tone');
+
+$('groups').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)setType(c.dataset.k)});
+['name','hon','subj','who','date','time','plan','left','extra','acct','park','sign'].forEach(id=>$(id).addEventListener('input',()=>{if(SAVE.includes(id)){try{localStorage.setItem('onum-'+id,$(id).value)}catch(e){}}gen()}));
+$('out').addEventListener('input',count);
+$('again').addEventListener('click',()=>{st.v++;gen()});
+$('reset').addEventListener('click',gen);
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1600)}
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($('out').value);toast('복사했어요')}
+  catch(e){$('out').select();toast('선택해 두었어요. Ctrl+C로 복사하세요')}
+});
+
+async function copyText(){try{await navigator.clipboard.writeText($('out').value);return true}catch(e){$('out').select();return false}}
+$('kakao').addEventListener('click',async()=>{
+  const text=$('out').value;
+  if(navigator.share){
+    try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const ok=await copyText();
+  toast(ok?'복사했어요. 카톡 대화방에 붙여넣으세요':'선택해 두었어요. 복사해서 카톡에 붙여넣으세요');
+});
+$('sms').addEventListener('click',()=>{
+  const num=$('to').value.replace(/[^0-9+]/g,'');
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const body=encodeURIComponent($('out').value);
+  location.href=`sms:${num}${ios?'&':'?'}body=${body}`;
+});
+
+$('detect').addEventListener('click',()=>{
+  const q=$('inq').value;if(!q.trim()){$('hint').textContent='먼저 받은 문의를 붙여넣어 주세요.';return}
+  let best=null,sc=0;
+  TYPES.forEach(t=>{const n=t.kw.filter(w=>q.includes(w)).length;if(n>sc){sc=n;best=t}});
+  const subj=['통기타','일렉','클래식','보컬','노래','우쿨렐레'].find(w=>q.includes(w));
+  if(subj)$('subj').value={'일렉':'일렉기타','클래식':'클래식기타','노래':'보컬'}[subj]||subj;
+  if(/초등|아이|아들|딸/.test(q))$('who').value='kid';else if(/중학|고등|중딩|고딩|학생/.test(q))$('who').value='teen';else if(/어르신|부모님|60|70|은퇴/.test(q))$('who').value='senior';
+  if(/아이|아들|딸|자녀/.test(q))$('hon').value='어머님';
+  const k=best?best.k:'first';
+  $('hint').innerHTML='';const s=document.createElement('span');
+  s.append('찾은 유형: ');const b=document.createElement('b');b.textContent=TYPES.find(t=>t.k===k).t;s.append(b);
+  s.append(best?'':' (딱 맞는 키워드가 없어 첫 문의 응대로 골랐어요)');
+  if(subj)s.append(` · 과목 ${$('subj').value}`);
+  $('hint').append(s);
+  setType(k);
+});
+
+setType('first');
+}
+</script>
+</body>
+</html>
